@@ -4,10 +4,10 @@ import com.rate.limiters.ratelimiters.annotations.RateLimited;
 import com.rate.limiters.ratelimiters.models.ErrorResponse;
 import com.rate.limiters.ratelimiters.models.RateLimitContext;
 import com.rate.limiters.ratelimiters.models.RateLimitResult;
-import com.rate.limiters.ratelimiters.models.RateLimiter;
-import com.rate.limiters.ratelimiters.registry.RateLimiterRegistry;
+import com.rate.limiters.ratelimiters.utils.RateLimiter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -20,11 +20,11 @@ import java.time.Duration;
 @Component
 public class RateLimitingInterceptor implements HandlerInterceptor {
 
-    private final RateLimiterRegistry registry;
+    private final RateLimiter rateLimiter;
     private final ObjectMapper objectMapper;
 
-    public RateLimitingInterceptor(RateLimiterRegistry registry, ObjectMapper objectMapper) {
-        this.registry = registry;
+    public RateLimitingInterceptor(RateLimiter rateLimiter, ObjectMapper objectMapper) {
+        this.rateLimiter = rateLimiter;
         this.objectMapper = objectMapper;
     }
 
@@ -50,9 +50,18 @@ public class RateLimitingInterceptor implements HandlerInterceptor {
                 endpoint
         );
 
-        RateLimiter limiter = registry.getLimiter(annotation.limiter());
-
-        RateLimitResult result = limiter.tryAcquire(context);
+        RateLimitResult result;
+        try {
+            result = rateLimiter.tryAcquire(annotation.limiter(), context);
+        } catch (DataAccessException exception) {
+            response.setStatus(HttpStatus.SERVICE_UNAVAILABLE.value());
+            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+            objectMapper.writeValue(response.getWriter(), new ErrorResponse(
+                    HttpStatus.SERVICE_UNAVAILABLE.value(),
+                    HttpStatus.SERVICE_UNAVAILABLE.getReasonPhrase(),
+                    "Rate limiter unavailable"));
+            return false;
+        }
 
         setRateLimitHeaders(response, result);
 
