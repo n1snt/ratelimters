@@ -8,7 +8,7 @@ Uses in memory store.
 
 Requests flow from interceptor (will utilize the HandleInterceptor) -> controller -> repository (or sample data in this case) and back
 
-Issues with this implementation:
+Limitations of this implementation:
 1. Can't scale these horizontally since limits are not shared
 2. Restarts resets limits
 3. Client entries don't get flushed so it keeps growing
