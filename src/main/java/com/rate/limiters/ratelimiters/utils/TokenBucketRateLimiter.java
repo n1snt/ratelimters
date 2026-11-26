@@ -14,7 +14,7 @@ public class TokenBucketRateLimiter implements RateLimiter {
         long lastRefillNanos;
     }
 
-    public record BucketKey(String client, String endpoint) { }
+    private record BucketKey(String client, String endpoint) { }
 
     private final Map<BucketKey, Bucket> buckets = new HashMap<>();
 
