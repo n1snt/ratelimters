@@ -1,4 +1,11 @@
 package com.rate.limiters.ratelimiters.models;
 
-public record RateLimitContext() {
+import java.time.Duration;
+
+public record RateLimitContext(
+        String key,
+        int limit,
+        Duration window,
+        String endpoint
+) {
 }
