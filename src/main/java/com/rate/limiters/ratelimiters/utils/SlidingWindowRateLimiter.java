@@ -18,13 +18,14 @@ public class SlidingWindowRateLimiter implements RateLimiter {
 
     @Override
     public RateLimitResult tryAcquire(RateLimitContext context) {
-        long currentTime = System.nanoTime();
         long windowNanos = context.window().toNanos();
-        long windowStart = currentTime - windowNanos;
 
         Deque<Long> timestamps = requestLogs.computeIfAbsent(context.key(), key -> new ArrayDeque<>());
 
         synchronized (timestamps) {
+            long currentTime = System.nanoTime();
+            long windowStart = currentTime - windowNanos;
+
             // 1. Remove expired request timestamps
             while (!timestamps.isEmpty() && timestamps.peekFirst() <= windowStart) {
                 timestamps.pollFirst();
